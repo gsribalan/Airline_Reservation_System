@@ -1,0 +1,322 @@
+import java.util.*;
+
+// Aircraft class
+class Aircraft {
+    private String id;
+    private String model;
+    private int capacity;
+    private List<Seat> seats;
+
+    public Aircraft(String id, String model, int capacity) {
+        this.id = id;
+        this.model = model;
+        this.capacity = capacity;
+        this.seats = new ArrayList<>();
+        for (int i = 1; i <= capacity; i++) {
+            seats.add(new Seat("S" + i));
+        }
+    }
+
+    public List<Seat> getSeats() {
+        return seats;
+    }
+
+    public int getAvailableSeatsCount() {
+        int count = 0;
+        for (Seat s : seats)
+            if (s.isAvailable()) count++;
+        return count;
+    }
+
+    @Override
+    public String toString() {
+        return id + " - " + model + " (Capacity: " + capacity + ")";
+    }
+}
+
+// Seat class
+class Seat {
+    private String seatNo;
+    private boolean available = true;
+
+    public Seat(String seatNo) {
+        this.seatNo = seatNo;
+    }
+
+    public boolean isAvailable() {
+        return available;
+    }
+
+    public void book() {
+        available = false;
+    }
+
+    public void release() {
+        available = true;
+    }
+
+    public String getSeatNo() {
+        return seatNo;
+    }
+
+    @Override
+    public String toString() {
+        return seatNo + " (" + (available ? "Available" : "Booked") + ")";
+    }
+}
+
+// Flight class
+class Flight {
+    private String flightNo;
+    private String origin;
+    private String destination;
+    private String dateTime;
+    private Aircraft aircraft;
+
+    public Flight(String flightNo, String origin, String destination, String dateTime, Aircraft aircraft) {
+        this.flightNo = flightNo;
+        this.origin = origin;
+        this.destination = destination;
+        this.dateTime = dateTime;
+        this.aircraft = aircraft;
+    }
+
+    public String getFlightNo() {
+        return flightNo;
+    }
+
+    public Seat findAvailableSeat() {
+        for (Seat s : aircraft.getSeats()) {
+            if (s.isAvailable()) return s;
+        }
+        return null;
+    }
+
+    public List<Seat> getSeats() {
+        return aircraft.getSeats();
+    }
+
+    @Override
+    public String toString() {
+        return flightNo + " | " + origin + " → " + destination + " | " + dateTime + " | Seats: " + aircraft.getAvailableSeatsCount();
+    }
+}
+
+// Passenger class
+class Passenger {
+    private int id;
+    private String name;
+    private String contact;
+
+    public Passenger(int id, String name, String contact) {
+        this.id = id;
+        this.name = name;
+        this.contact = contact;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public String toString() {
+        return id + " - " + name + " (" + contact + ")";
+    }
+}
+
+// Payment class
+class Payment {
+    private int id;
+    private double amount;
+    private boolean confirmed;
+
+    public Payment(int id, double amount) {
+        this.id = id;
+        this.amount = amount;
+        this.confirmed = false;
+    }
+
+    public void confirm() {
+        confirmed = true;
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
+    }
+
+    public double getAmount() {
+        return amount;
+    }
+
+    @Override
+    public String toString() {
+        return "Payment ID: " + id + " | Amount: ₹" + amount + " | Status: " + (confirmed ? "Confirmed" : "Pending");
+    }
+}
+
+// Booking class
+class Booking {
+    private int bookingId;
+    private Passenger passenger;
+    private Flight flight;
+    private Seat seat;
+    private Payment payment;
+
+    public Booking(int bookingId, Passenger passenger, Flight flight, Seat seat, Payment payment) {
+        this.bookingId = bookingId;
+        this.passenger = passenger;
+        this.flight = flight;
+        this.seat = seat;
+        this.payment = payment;
+    }
+
+    public int getBookingId() {
+        return bookingId;
+    }
+
+    public Passenger getPassenger() {
+        return passenger;
+    }
+
+    public Flight getFlight() {
+        return flight;
+    }
+
+    public Seat getSeat() {
+        return seat;
+    }
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    public boolean isPaid() {
+        return payment.isConfirmed();
+    }
+
+    public void cancel() {
+        seat.release();
+        System.out.println("Booking cancelled. Seat " + seat.getSeatNo() + " released.");
+    }
+
+    @Override
+    public String toString() {
+        return "Booking #" + bookingId + " | " + passenger.getName() + " | " + flight.getFlightNo() + " | Seat: " + seat.getSeatNo();
+    }
+}
+
+// BoardingPass class
+class BoardingPass {
+    private Booking booking;
+    private String gate = "A1";
+
+    public BoardingPass(Booking booking) {
+        this.booking = booking;
+    }
+
+    public void printPass() {
+        System.out.println("\n===== BOARDING PASS =====");
+        System.out.println("Passenger: " + booking.getPassenger().getName());
+        System.out.println("Flight: " + booking.getFlight().getFlightNo());
+        System.out.println("Seat: " + booking.getSeat().getSeatNo());
+        System.out.println("Gate: " + gate);
+        System.out.println("Status: CHECKED-IN");
+        System.out.println("=========================\n");
+    }
+}
+
+// AirlineService class
+class AirlineService {
+    private Map<String, Flight> flights = new HashMap<>();
+    private Map<Integer, Passenger> passengers = new HashMap<>();
+    private Map<Integer, Booking> bookings = new HashMap<>();
+    private int bookingCounter = 1;
+
+    public void addFlight(Flight f) {
+        flights.put(f.getFlightNo(), f);
+        System.out.println("Flight added successfully: " + f);
+    }
+
+    public void addPassenger(Passenger p) {
+        passengers.put(p.getId(), p);
+        System.out.println("Passenger added successfully: " + p);
+    }
+
+    public void createBooking(String flightNo, int passengerId, double fare) {
+        Flight f = flights.get(flightNo);
+        Passenger p = passengers.get(passengerId);
+        if (f == null || p == null) {
+            System.out.println("Invalid flight or passenger!");
+            return;
+        }
+
+        Seat seat = f.findAvailableSeat();
+        if (seat == null) {
+            System.out.println("No available seats!");
+            return;
+        }
+
+        seat.book();
+        Payment payment = new Payment(bookingCounter, fare);
+        Booking booking = new Booking(bookingCounter++, p, f, seat, payment);
+        bookings.put(booking.getBookingId(), booking);
+
+        System.out.println("Booking created successfully!");
+        System.out.println(booking);
+        System.out.println(payment);
+    }
+
+    public void confirmPayment(int bookingId) {
+        Booking b = bookings.get(bookingId);
+        if (b == null) {
+            System.out.println("Booking not found!");
+            return;
+        }
+        b.getPayment().confirm();
+        System.out.println("Payment confirmed for Booking #" + bookingId);
+    }
+
+    public void checkIn(int bookingId) {
+        Booking b = bookings.get(bookingId);
+        if (b == null) {
+            System.out.println("Booking not found!");
+            return;
+        }
+        if (!b.isPaid()) {
+            System.out.println("Payment not confirmed!");
+            return;
+        }
+        BoardingPass bp = new BoardingPass(b);
+        bp.printPass();
+    }
+
+    public void displayFlights() {
+        System.out.println("\n===== FLIGHT LIST =====");
+        for (Flight f : flights.values()) {
+            System.out.println(f);
+        }
+    }
+}
+
+// MainApp class
+public class MainApp {
+    public static void main(String[] args) {
+        AirlineService service = new AirlineService();
+
+        Aircraft a1 = new Aircraft("A101", "Boeing 737", 5);
+        Flight f1 = new Flight("AI202", "Delhi", "Mumbai", "2025-10-25 08:00", a1);
+        service.addFlight(f1);
+
+        Passenger p1 = new Passenger(1, "Sri", "sri@example.com");
+        service.addPassenger(p1);
+
+        service.createBooking("AI202", 1, 4500.0);
+        service.confirmPayment(1);
+        service.checkIn(1);
+        service.displayFlights();
+    }
+}
